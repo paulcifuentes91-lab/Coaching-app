@@ -1788,15 +1788,19 @@ const EJERCICIOS_CROSSFIT = [
  ["Sumo deadlift high pull","principal"],["Clean","principal"],["Snatch con barra vacía","principal"],
  ["Handstand push-up asistido","accesorio"]
 ];
+/* Tabla única de repeticiones por objetivo: [principales, accesorios]. La usan el asistente, el generador de ejercicios y los circuitos. */
+const REPS_OBJ = {
+  fuerza:["4-6","8-10"], fuerza_maxima:["3-5","6-8"],
+  definicion:["12-15","15-20"], competicion:["8-12","12-15"],
+  hipertrofia:["8-10","12-15"], preparacion:["8-10","12-15"], performance:["8-12","15-20"],
+  longevidad:["10-15","12-15"], rehabilitacion:["12-20","15-20"],
+  mantencion:["8-12","10-12"], retorno:["10-15","12-15"], transicion:["10-15","12-15"],
+  salud:["10-15","12-15"], recomposicion:["8-12","12-15"], peakweek:["12-15","15-20"]
+};
 function generarCircuito(pool, semilla, seriesSesion, objetivo, nivel){
  const _maxCircuito = nivel==="avanzado" ? 8 : nivel==="principiante" ? 4 : 6;
  const totalMov = Math.max(3, Math.min(_maxCircuito, Math.round((seriesSesion||20)/3)));
- const REPS_CIRCUITO = {
-  fuerza_maxima:"3-5", fuerza:"4-6", definicion:"15-20", rehabilitacion:"12-20",
-  performance:"8-12", competicion:"8-12", hipertrofia:"10-12", longevidad:"10-15",
-  mantencion:"8-12", retorno:"10-15", salud:"10-15", recomposicion:"10-12"
- };
- const reps = REPS_CIRCUITO[objetivo] || "10-12";
+ const reps = (REPS_OBJ[objetivo] || ["10-12"])[0];
  const filas = [];
  for(let k=0;k<totalMov;k++){
   const idx = (semilla + k) % pool.length;
@@ -1892,14 +1896,7 @@ function generarEjercicios(gruposStr, semilla, nivel, objetivo, seriesSesion, pe
  const totalSeries = seriesSesion || (nivel==="principiante"?14:nivel==="avanzado"?26:20);
  const _perF = (function(){ const c = perConfig(per); return c ? c.f : 1; })();
  const seriesPorGrupo = (grupos.length ? totalSeries/grupos.length : totalSeries) * _perF;
- const REPS_POR_OBJETIVO = {
-  fuerza:["4-6","8-10"], fuerza_maxima:["3-5","6-8"],
-  definicion:["12-15","15-20"], competicion:["8-12","12-15"],
-  hipertrofia:["8-10","12-15"], performance:["8-12","15-20"],
-  longevidad:["10-15","12-15"], rehabilitacion:["12-20","15-20"],
-  mantencion:["8-12","10-12"], retorno:["10-15","12-15"],
-  salud:["10-15","12-15"], recomposicion:["8-12","12-15"]
- };
+ const REPS_POR_OBJETIVO = REPS_OBJ;
  const _repsPar = REPS_POR_OBJETIVO[objetivo] || ["8-10","12-15"];
  let repsPrincipal = _repsPar[0];
  let repsAccesorio = _repsPar[1];
@@ -2597,7 +2594,7 @@ async function renovarMesociclo(){
   const sexo = document.getElementById("renovarSexo").value;
   const nivel = document.getElementById("renovarNivel").value;
   const objetivoMapa = {
-   "Volumen":"hipertrofia","Preparación":"hipertrofia","Definición":"definicion","Peak week":"competicion","Transición":"salud",
+   "Volumen":"hipertrofia","Preparación":"preparacion","Definición":"definicion","Peak week":"peakweek","Transición":"transicion",
    "Performance":"performance","Longevidad":"longevidad","Rehabilitación":"rehabilitacion",
    "Fuerza máxima":"fuerza_maxima","Mantención":"mantencion","Retorno post-pausa":"retorno"
   };
@@ -3502,8 +3499,9 @@ document.addEventListener("input",e=>{
 /* ═══════════════ ASISTENTE DE PLANIFICACIÓN ═══════════════
    Genera una PROPUESTA a partir de edad, sexo, objetivo, nivel y días disponibles.
    Toda salida es una sugerencia de partida: el criterio del coach manda.
-   Referencias: volumen (Schoenfeld 2017, Israetel MEV/MAV/MRV), frecuencia 2x
-   (Schoenfeld 2016), proteína (Morton 2018), gasto (Mifflin-St Jeor 1990). */
+   Orientado por: volumen (Schoenfeld 2017, Israetel MEV/MAV/MRV), frecuencia 2x
+   (Schoenfeld 2016), proteína (Morton 2018), gasto (Mifflin-St Jeor 1990). Los números exactos de cada
+   objetivo son criterio de diseño del panel, no una cita textual. */
 
 const ASIS = {
  /* Volumen semanal base por grupo muscular · series efectivas */
@@ -3541,16 +3539,25 @@ const ASIS = {
   longevidad:{lb:"Longevidad",kcal:1.0,prot:[1.6,2.0],rir:[3,4],reps:"10 a 15 · técnica impecable, sin fallo",
    cardio:"150 a 200 min semanales moderados",vol:0.75,
    nota:"Prioridad en movilidad, fuerza funcional y salud articular. Progresión lenta y sostenible."},
-  rehabilitacion:{lb:"Rehabilitación",kcal:1.0,prot:[1.8,2.2],rir:[4,5],reps:"12 a 20 · rango controlado",
+  rehabilitacion:{lb:"Rehabilitación",capSesion:16,kcal:1.0,prot:[1.8,2.2],rir:[4,5],reps:"12 a 20 · rango controlado",
    cardio:"Según indicación del kinesiólogo o médico tratante",vol:0.5,
    nota:"Volumen mínimo, cargas livianas, foco en técnica y ausencia de dolor. Requiere coordinación con el profesional de salud tratante."},
   fuerza_maxima:{lb:"Fuerza máxima",kcal:1.05,prot:[1.8,2.2],rir:[2,3],reps:"1 a 5 en básicos · descansos largos",
    cardio:"1 a 2 sesiones suaves",vol:0.7,
    nota:"Máxima intensidad, mínimo volumen. Técnica y recuperación entre series son prioridad."},
-  mantencion:{lb:"Mantención",kcal:1.0,prot:[1.8,2.0],rir:[2,3],reps:"8 a 12",
+  mantencion:{lb:"Mantención",capSesion:26,kcal:1.0,prot:[1.8,2.0],rir:[2,3],reps:"8 a 12",
    cardio:"2 sesiones moderadas",vol:0.65,
    nota:"Volumen mínimo efectivo para no perder lo ganado, sin buscar progresar activamente."},
-  retorno:{lb:"Retorno post-pausa",kcal:1.0,prot:[1.8,2.0],rir:[3,4],reps:"10 a 15 · técnica sólida",
+  preparacion:{lb:"Preparación (hipertrofia en déficit)",kcal:0.88,prot:[2.2,2.6],rir:[1,2],reps:"",
+   cardio:"3 a 4 sesiones LISS de 25 a 35 min",vol:1.0,
+   nota:"Mismo modelo de entrenamiento que en volumen, pero con déficit moderado (~12 %). Mantén cargas y volumen: es lo que protege la masa. Si la báscula no baja en 2 semanas, ajusta calorías o cardio, no el entrenamiento."},
+  peakweek:{lb:"Peak week",kcal:1.0,prot:[2.4,3.0],rir:[2,3],reps:"",
+   cardio:"Mantener lo que ya hacía o reducirlo según el protocolo",vol:0.6,capSesion:20,
+   nota:"Menos volumen, más de 12 repeticiones, sin fallo ni excéntricos pesados. Las calorías aquí son solo una referencia: carbohidratos, agua y sodio se manejan con el protocolo de la semana, no con esta fórmula."},
+  transicion:{lb:"Transición / descanso activo",kcal:1.0,prot:[1.8,2.2],rir:[3,4],reps:"",
+   cardio:"Actividad ligera y gusto por moverse, sin metas",vol:0.6,capSesion:18,
+   nota:"Después de competir o de una etapa exigente: calorías de mantención (subir de a poco, no de golpe), volumen bajo y cero fallo. Es una fase para recuperar cabeza y articulaciones."},
+  retorno:{lb:"Retorno post-pausa",capSesion:20,kcal:1.0,prot:[1.8,2.0],rir:[3,4],reps:"10 a 15 · técnica sólida",
    cardio:"Progresivo, empezar suave",vol:0.6,
    nota:"Progresión conservadora tras inactividad prolongada. Sube el volumen gradualmente en las siguientes semanas."}
  },
@@ -3560,8 +3567,8 @@ const ASIS = {
   2:[["Full body A","cuadriceps,espalda,pecho,core"],["Full body B","femoral,gluteo,hombro,core"]],
   3:[["Full body A · empuje","pecho,hombro,triceps,cuadriceps"],["Full body B · tracción","espalda,biceps,femoral,gluteo"],
      ["Full body C · mixto","cuadriceps,gluteo,hombro,core"]],
-  4:[["Tren superior A","pecho,hombro,triceps"],["Tren inferior A","cuadriceps,pantorrilla"],
-     ["Tren superior B","espalda,biceps"],["Tren inferior B","femoral,gluteo,core"]],
+  4:[["Tren superior A · empuje","pecho,espalda,hombro,triceps"],["Tren inferior A · cuádriceps","cuadriceps,femoral,gluteo,pantorrilla"],
+     ["Tren superior B · tracción","espalda,pecho,biceps,hombro"],["Tren inferior B · cadena posterior","gluteo,femoral,cuadriceps,core"]],
   5:[["Espalda · Bíceps","espalda,biceps,core"],["Cadena posterior","femoral,gluteo,lumbar"],
      ["Pecho · Hombro · Tríceps","pecho,hombro,triceps"],["Cuádriceps · Pantorrilla","cuadriceps,pantorrilla"],
      ["Hombro · Brazos","hombro,biceps,triceps"]],
@@ -3602,17 +3609,32 @@ const ASIS = {
   const g = this.gasto(d.peso,d.altura,d.edad,d.sexo,d.act);
   const kcal = Math.round(g.tdee*obj.kcal);
   const protG = Math.round(d.peso*((obj.prot[0]+obj.prot[1])/2));
-  const grasaG = Math.round(d.peso*(d.objetivo==="definicion"||d.objetivo==="competicion"?0.8:1.0)*(d.sexo==="f"?1.15:1.0));
+  const grasaG = Math.round(d.peso*(["definicion","competicion","preparacion"].includes(d.objetivo)?0.8:1.0)*(d.sexo==="f"?1.15:1.0));
   const carbG = Math.max(0, Math.round((kcal - protG*4 - grasaG*9)/4));
   // Si proteína+grasa ya superan el objetivo calórico, carbG queda en 0 pero las kcal reales igual exceden el objetivo
   const kcalReal = protG*4 + carbG*4 + grasaG*9;
   const desvioPct = kcal>0 ? Math.round(((kcalReal-kcal)/kcal)*1000)/10 : 0;
-  const seriesSesionCalc = Math.round((vmin+vmax)/2 * (d.dias>=5?2.2:d.dias===4?2.6:3.2) / 1);
-  const cap = d.edad>=60?22 : d.nivel==="avanzado"&&d.sexo==="m"?34 : d.nivel==="avanzado"?32 : 30;
-  // El volumen calculado no puede superar el tope por sesión: si lo excede, se ajusta al tope y se avisa
+  /* Series de trabajo por sesión: base por nivel × días (más días = sesiones más cortas) × edad × sexo × objetivo.
+     (Antes salía casi siempre el tope de 30 y los factores del objetivo no se notaban.) */
+  const baseSes = {principiante:16, intermedio:24, avanzado:30}[d.nivel] || 24;
+  const diasF = d.dias<=3 ? 1.1 : d.dias===4 ? 1.0 : d.dias===5 ? 0.9 : 0.82;
+  const seriesSesionCalc = Math.max(8, Math.round(baseSes * diasF * f));
+  let cap = d.edad>=60?22 : d.nivel==="avanzado"&&d.sexo==="m"?34 : d.nivel==="avanzado"?32 : 30;
+  if(obj.capSesion) cap = Math.min(cap, obj.capSesion);
   const seriesSesion = Math.min(seriesSesionCalc, cap);
+  /* Frecuencia y volumen reales del reparto elegido */
+  const _cntG = {}, _serG = {};
+  split.forEach(function(sd){ const gs = sd[1].split(","); gs.forEach(function(g){ _cntG[g] = (_cntG[g]||0)+1; _serG[g] = (_serG[g]||0) + seriesSesion/gs.length; }); });
+  const _gs = Object.keys(_cntG).filter(function(g){ return ["core","lumbar","pantorrilla","biceps","triceps","aductor"].indexOf(g)<0; });
+  const _fq = _gs.map(function(g){ return _cntG[g]; }), _sv = _gs.map(function(g){ return Math.round(_serG[g]); });
+  const frecMin = Math.min.apply(null,_fq), frecMax = Math.max.apply(null,_fq), volMin = Math.min.apply(null,_sv), volMax = Math.max.apply(null,_sv);
   const avisos = [];
-  if(seriesSesionCalc > cap) avisos.push(`El volumen calculado por sesión (${seriesSesionCalc} series) superaba el tope recomendado (${cap}) y se ajustó automáticamente.`);
+  if(volMax < vmin) avisos.push(`Con ${d.dias} días y este objetivo el volumen real (${volMin}-${volMax} series/semana por grupo) queda por debajo de la referencia (${vmin}-${vmax}). Es esperable en ${obj.lb.toLowerCase()}; si quieres más volumen, suma un día.`);
+  if(frecMin < 2 && ["hipertrofia","preparacion","definicion","recomposicion"].includes(d.objetivo)) avisos.push(`Con ${d.dias} días algunos grupos se entrenan solo ${frecMin} vez por semana. Para hipertrofia rinde más repetir cada grupo 2 veces: prueba con 4 días o full body.`);
+  if(d.objetivo==="rehabilitacion") avisos.push("Rehabilitación: el plan solo baja el volumen y mantiene todo lejos del fallo. Antes de aplicarlo, revisa la lesión y evita los ejercicios que carguen la zona afectada, con indicación del kinesiólogo o médico.");
+  if(d.objetivo==="retorno") avisos.push("Retorno post-pausa: empieza 1-2 semanas por debajo de este volumen y sube solo si no hay molestias.");
+  if(d.objetivo==="peakweek") avisos.push("Peak week: los números de energía son referenciales; el manejo de carbohidratos, agua y sodio va por tu protocolo.");
+  if(d.objetivo==="preparacion") avisos.push("Preparación: déficit moderado (~12 %). Si el peso baja más de 0,7 % por semana, sube calorías para cuidar la masa.");
   if(d.edad>=55) avisos.push("A partir de los 55 conviene priorizar recuperación: 48 h entre sesiones del mismo grupo y trabajo de movilidad diario.");
   if(d.objetivo==="definicion"&&protG/d.peso<2.2) avisos.push("En déficit, subir proteína hacia 2,4 g/kg protege mejor la masa.");
   if(d.dias>=6&&d.nivel!=="avanzado") avisos.push("Seis días con nivel no avanzado suele acumular fatiga: con 4 o 5 días bien ejecutados se progresa igual o más.");
@@ -3623,9 +3645,11 @@ const ASIS = {
   if(kcal < g.bmr) avisos.push(`Las calorías objetivo (${kcal}) quedan por debajo del metabolismo basal (${g.bmr}). Revisar antes de aplicar.`);
   if(protG*4 + grasaG*9 > kcal) avisos.push(`Los gramos de proteína (${protG} g) y grasa (${grasaG} g) configurados ya suman ${protG*4+grasaG*9} kcal, más que el objetivo de ${kcal} kcal - no queda margen para carbohidratos (quedan en 0 g). Bajar proteína o grasa antes de aplicar.`);
   if(Math.abs(desvioPct) > 5) avisos.push(`Las calorías reales del plan (${kcalReal} kcal) se desvían ${desvioPct>0?"+":""}${desvioPct}% del objetivo (${kcal} kcal), fuera del margen de seguridad de ±5%. Revisar antes de aplicar.`);
+  const _rp = REPS_OBJ[d.objetivo];
+  const _repsTxt = _rp ? (_rp[0]+" en principales · "+_rp[1]+" en accesorios") : obj.reps;
   return {obj,vmin,vmax,split,kcal,kcalReal,protG,carbG,grasaG,bmr:g.bmr,tdee:g.tdee,cap,avisos,seriesSesion,
-   frecuencia: d.dias>=4?2:1,
-   rir: this.rirNivel(obj.rir, d.nivel, d.edad), reps:obj.reps, cardio:obj.cardio, nota:obj.nota};
+   frecuencia: frecMin===frecMax ? frecMin : frecMin+"-"+frecMax, volEf: volMin===volMax ? String(volMin) : volMin+"–"+volMax,
+   rir: this.rirNivel(obj.rir, d.nivel, d.edad), reps:_repsTxt, cardio:obj.cardio, nota:obj.nota};
  }
 };
 
@@ -3642,9 +3666,9 @@ function asisGenerar(){
   <div class="st">Propuesta · ${r.obj.lb} <span class="aux">${d.dias} días · ${d.sexo==="m"?"hombre":"mujer"} de ${d.edad} años · nivel ${d.nivel}</span></div>
 
   <div class="asgrid">
-   <div class="asb"><div class="asl">Volumen por grupo</div><div class="asv">${r.vmin}–${r.vmax}</div><div class="ass">series por semana</div></div>
-   <div class="asb"><div class="asl">Frecuencia</div><div class="asv">${r.frecuencia}×</div><div class="ass">por grupo muscular</div></div>
-   <div class="asb"><div class="asl">Tope por sesión</div><div class="asv">${r.cap}</div><div class="ass">series de trabajo</div></div>
+   <div class="asb"><div class="asl">Volumen real por grupo</div><div class="asv">${r.volEf}</div><div class="ass">series por semana · referencia ${r.vmin}–${r.vmax}</div></div>
+   <div class="asb"><div class="asl">Frecuencia</div><div class="asv">${r.frecuencia}×</div><div class="ass">por grupo muscular a la semana</div></div>
+   <div class="asb"><div class="asl">Series por sesión</div><div class="asv">${r.seriesSesion}</div><div class="ass">de trabajo · tope ${r.cap}</div></div>
    <div class="asb"><div class="asl">RIR</div><div class="asv">${r.rir[0]}–${r.rir[1]}</div><div class="ass">reps en reserva</div></div>
   </div>
 
@@ -3666,8 +3690,8 @@ function asisGenerar(){
 
   <div class="assec asnota">${r.nota}</div>
   ${r.avisos.length?`<div class="asavisos">${r.avisos.map(a=>`<div class="asav">${a}</div>`).join("")}</div>`:""}
-  <div class="asdisc">Punto de partida calculado con fórmulas estándar (Mifflin-St Jeor para el gasto, rangos de
-   volumen y proteína de la literatura de hipertrofia). No sustituye tu criterio: ajusta según la respuesta real del atleta.</div>
+  <div class="asdisc">Punto de partida con reglas de diseño del panel (gasto con Katch-McArdle o Mifflin-St Jeor; volumen y proteína
+   en rangos habituales de la literatura de hipertrofia). Los valores exactos son ajustables y no sustituyen tu criterio: corrige según la respuesta real del atleta.</div>
   <div class="guardar" style="position:static">
    <button class="sv" id="asAplicar">Usar esta propuesta</button>
    <span class="ok">Aplicada ✓</span>
