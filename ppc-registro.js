@@ -800,3 +800,101 @@
   window.ppcSesiones = {saldo: saldo, lista: lista};
  }catch(e){ try{ console.warn('ppc-sesiones', e); }catch(x){} }
 })();
+/* ── PPC · Versículo del día (modo prueba) · v1 ──
+   Solo se activa en la app de Paul (VERS_IDS) o si athletes/<id>.versiculos.activo === true.
+   Rotación diaria determinista. El atleta puede ocultar la tarjeta (localStorage + Firestore versiculos.oculto). */
+(function(){
+ try{
+  if(typeof athleteRef==='undefined' || typeof ATHLETE_ID==='undefined') return;
+  var VERS_IDS = ['paul-cifuentes-julio-2026'], VERSION = 'RVR1960';
+  var forzado = VERS_IDS.indexOf(ATHLETE_ID)>=0, D = {activo:false, oculto:false};
+  var V = [
+   ['Disciplina','1 Corintios 9:25','Todo aquel que lucha, de todo se abstiene; ellos, para recibir una corona corruptible, pero nosotros, una incorruptible.'],
+   ['Disciplina','Proverbios 12:1','El que ama la instrucción ama la sabiduría; mas el que aborrece la reprensión es ignorante.'],
+   ['Disciplina','Hebreos 12:11','Ninguna disciplina al presente parece ser causa de gozo, sino de tristeza; pero después da fruto apacible de justicia a los que en ella han sido ejercitados.'],
+   ['Disciplina','Proverbios 13:4','El alma del perezoso desea, y nada alcanza; mas el alma de los diligentes será prosperada.'],
+   ['Disciplina','2 Timoteo 1:7','Porque no nos ha dado Dios espíritu de cobardía, sino de poder, de amor y de dominio propio.'],
+   ['Disciplina','Gálatas 5:22-23','Mas el fruto del Espíritu es amor, gozo, paz, paciencia, benignidad, bondad, fe, mansedumbre, templanza.'],
+   ['Constancia','Gálatas 6:9','No nos cansemos, pues, de hacer bien; porque a su tiempo segaremos, si no desmayamos.'],
+   ['Constancia','Hebreos 12:1','Corramos con paciencia la carrera que tenemos por delante.'],
+   ['Constancia','Colosenses 3:23','Y todo lo que hagáis, hacedlo de corazón, como para el Señor y no para los hombres.'],
+   ['Constancia','Proverbios 21:5','Los pensamientos del diligente ciertamente tienden a la abundancia; mas todo el que se apresura alocadamente, de cierto va a la pobreza.'],
+   ['Constancia','Eclesiastés 9:10','Todo lo que te viniere a la mano para hacer, hazlo según tus fuerzas.'],
+   ['Constancia','1 Corintios 15:58','Estad firmes y constantes, creciendo en la obra del Señor siempre, sabiendo que vuestro trabajo en el Señor no es en vano.'],
+   ['Constancia','Proverbios 14:23','En toda labor hay fruto; mas las vanas palabras de los labios empobrecen.'],
+   ['Fortaleza','Filipenses 4:13','Todo lo puedo en Cristo que me fortalece.'],
+   ['Fortaleza','Isaías 40:31','Los que esperan a Jehová tendrán nuevas fuerzas; levantarán alas como las águilas; correrán, y no se cansarán; caminarán, y no se fatigarán.'],
+   ['Fortaleza','Josué 1:9','Mira que te mando que te esfuerces y seas valiente; no temas ni desmayes, porque Jehová tu Dios estará contigo en dondequiera que vayas.'],
+   ['Fortaleza','Salmo 28:7','Jehová es mi fortaleza y mi escudo; en él confió mi corazón, y fui ayudado.'],
+   ['Fortaleza','Isaías 41:10','No temas, porque yo estoy contigo; no desmayes, porque yo soy tu Dios que te esfuerzo; siempre te ayudaré.'],
+   ['Fortaleza','Salmo 18:32','Dios es el que me ciñe de poder, y quien hace perfecto mi camino.'],
+   ['Fortaleza','Nehemías 8:10','El gozo de Jehová es vuestra fuerza.'],
+   ['Fortaleza','Deuteronomio 31:6','Esforzaos y cobrad ánimo; no temáis, ni tengáis miedo de ellos, porque Jehová tu Dios es el que va contigo.'],
+   ['Cuidado del cuerpo','1 Corintios 6:19-20','¿O ignoráis que vuestro cuerpo es templo del Espíritu Santo, el cual está en vosotros? Glorificad, pues, a Dios en vuestro cuerpo.'],
+   ['Cuidado del cuerpo','1 Timoteo 4:8','Porque el ejercicio corporal para poco es provechoso, pero la piedad para todo aprovecha.'],
+   ['Cuidado del cuerpo','Proverbios 4:20-22','Hijo mío, está atento a mis palabras; porque son vida a los que las hallan, y medicina a todo su cuerpo.'],
+   ['Cuidado del cuerpo','Salmo 139:14','Te alabaré; porque formidables, maravillosas son tus obras.'],
+   ['Cuidado del cuerpo','Romanos 12:1','Que presentéis vuestros cuerpos en sacrificio vivo, santo, agradable a Dios.'],
+   ['Cuidado del cuerpo','Proverbios 17:22','El corazón alegre constituye buen remedio; mas el espíritu triste seca los huesos.'],
+   ['Descanso','Salmo 127:2','Por demás es que os levantéis de madrugada, y vayáis tarde a reposar, y que comáis pan de dolores; pues que a su amado dará Dios el sueño.'],
+   ['Descanso','Mateo 11:28','Venid a mí todos los que estáis trabajados y cargados, y yo os haré descansar.'],
+   ['Descanso','Salmo 4:8','En paz me acostaré, y asimismo dormiré; porque solo tú, Jehová, me haces vivir confiado.'],
+   ['Descanso','Salmo 23:2','En lugares de delicados pastos me hará descansar; junto a aguas de reposo me pastoreará.'],
+   ['Descanso','Marcos 6:31','Venid vosotros aparte a un lugar desierto, y descansad un poco.'],
+   ['Paciencia','Santiago 1:4','Mas tenga la paciencia su obra completa, para que seáis perfectos y cabales, sin que os falte cosa alguna.'],
+   ['Paciencia','Romanos 5:3-4','Sabiendo que la tribulación produce paciencia; y la paciencia, prueba; y la prueba, esperanza.'],
+   ['Paciencia','Salmo 27:14','Aguarda a Jehová; esfuérzate, y aliéntese tu corazón; sí, espera a Jehová.'],
+   ['Paciencia','Eclesiastés 3:1','Todo tiene su tiempo, y todo lo que se quiere debajo del cielo tiene su hora.'],
+   ['Paciencia','Proverbios 16:32','Mejor es el que tarda en airarse que el fuerte; y el que se enseñorea de su espíritu, que el que toma una ciudad.'],
+   ['Gratitud','1 Tesalonicenses 5:18','Dad gracias en todo, porque esta es la voluntad de Dios para con vosotros en Cristo Jesús.'],
+   ['Gratitud','Salmo 118:24','Este es el día que hizo Jehová; nos gozaremos y alegraremos en él.'],
+   ['Gratitud','Salmo 107:1','Alabad a Jehová, porque él es bueno; porque para siempre es su misericordia.'],
+   ['Gratitud','Lamentaciones 3:22-23','Por la misericordia de Jehová no hemos sido consumidos, porque nunca decayeron sus misericordias. Nuevas son cada mañana.'],
+   ['Propósito','Proverbios 16:3','Encomienda a Jehová tus obras, y tus pensamientos serán afirmados.'],
+   ['Propósito','Jeremías 29:11','Yo sé los pensamientos que tengo acerca de vosotros, dice Jehová, pensamientos de paz, y no de mal, para daros el fin que esperáis.'],
+   ['Propósito','Salmo 37:5','Encomienda a Jehová tu camino, y confía en él; y él hará.'],
+   ['Propósito','Proverbios 22:29','¿Has visto hombre solícito en su trabajo? Delante de los reyes estará; no estará delante de los de baja condición.'],
+   ['Propósito','Mateo 6:33','Mas buscad primeramente el reino de Dios y su justicia, y todas estas cosas os serán añadidas.'],
+   ['Propósito','Proverbios 27:17','Hierro con hierro se aguza; y así el hombre aguza el rostro de su amigo.'],
+   ['Propósito','Filipenses 3:14','Prosigo a la meta, al premio del supremo llamamiento de Dios en Cristo Jesús.']
+  ];
+  function esc(t){ return String(t==null?'':t).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
+  function diaN(){ var d = new Date(); return Math.floor((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()))/864e5); }
+  function hoyV(){ return V[diaN() % V.length]; }
+  function ocultoHoy(){ try{ return localStorage.getItem('ppc_vers_oculto')===String(diaN()); }catch(e){ return false; } }
+  function css(){
+   if(document.getElementById('versCss')) return;
+   var st = document.createElement('style'); st.id = 'versCss';
+   st.textContent = '#ppcVersCard{margin:12px auto 0;max-width:420px;border:1px solid var(--border,#2a2f36);border-left:3px solid var(--accent,#C8A24A);background:var(--surface,#14171B);border-radius:14px;padding:14px 16px;position:relative}'+
+    '#ppcVersCard .vT{font-family:var(--font-mono,monospace);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--text-muted,#9BA1AA);display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}'+
+    '#ppcVersCard .vX{background:none;border:0;color:var(--text-muted,#9BA1AA);font-size:16px;line-height:1;cursor:pointer;padding:2px 6px}'+
+    '#ppcVersCard .vTx{font-size:14.5px;line-height:1.5;font-style:italic;color:var(--text,#E8EAED)}'+
+    '#ppcVersCard .vRf{margin-top:8px;font-size:12px;font-weight:700;color:var(--accent,#C8A24A)}';
+   document.head.appendChild(st);
+  }
+  function render(){
+   var prev = document.getElementById('ppcVersCard');
+   if(!(forzado || D.activo) || D.oculto || ocultoHoy()){ if(prev) prev.remove(); return; }
+   var host = document.getElementById('feelView'); if(!host) return;
+   css();
+   var v = hoyV();
+   if(!prev){ prev = document.createElement('div'); prev.id = 'ppcVersCard'; host.insertBefore(prev, host.firstChild); }
+   prev.innerHTML = '<div class="vT"><span>✝ Versículo del día · '+esc(v[0])+'</span><button class="vX" id="versX" aria-label="Ocultar por hoy">✕</button></div>'+
+    '<div class="vTx">“'+esc(v[2])+'”</div><div class="vRf">'+esc(v[1])+' · '+VERSION+'</div>';
+   var x = document.getElementById('versX');
+   if(x) x.onclick = function(){ try{ localStorage.setItem('ppc_vers_oculto', String(diaN())); }catch(e){} render(); };
+  }
+  function enganchar(){
+   if(window.__versHook) return; window.__versHook = 1;
+   var o = window.renderAll;
+   if(typeof o==='function') window.renderAll = function(){ var r = o.apply(this, arguments); try{ render(); }catch(e){} return r; };
+  }
+  enganchar();
+  athleteRef.onSnapshot(function(s){
+   try{ var d = (s.exists && s.data().versiculos) || {}; D.activo = !!d.activo; D.oculto = !!d.oculto; }catch(e){}
+   render();
+  });
+  var n = 0, iv = setInterval(function(){ n++; if((forzado||D.activo) && !document.getElementById('ppcVersCard')) render(); if(n>30) clearInterval(iv); }, 1000);
+  window.ppcVersiculos = {hoy: hoyV, total: function(){ return V.length; }, lista: V};
+ }catch(e){ try{ console.warn('ppc-versiculos', e); }catch(x){} }
+})();
